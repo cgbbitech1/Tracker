@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Warden 7th seed tracker</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e8f0f2);--card:light-dark(#fff,#15303c);--acc:#d6127e;--ok:#1a8a4a;--bad:#c0392b;--mute:light-dark(#5a6b73,#9fb3bb)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding:16px}
+main{max-width:760px;margin:auto}h1{font-size:34px;line-height:1.05;margin:8px 0}
+.verdict{font-size:22px;font-weight:700;padding:16px;border-radius:10px;background:var(--card);margin:14px 0}
+.row{display:grid;grid-template-columns:1fr auto auto auto;gap:12px;align-items:center;background:var(--card);padding:12px 14px;border-radius:8px;margin:6px 0}
+.row.me{outline:3px solid var(--acc)}.n{font-weight:700}.big{font-size:22px;font-weight:800;text-align:right}.s{font-size:13px;color:var(--mute)}
+.up{color:var(--ok)}.dn{color:var(--bad)}h2{font-size:18px;margin:22px 0 6px}button{font:inherit;padding:10px 16px;border-radius:8px;border:0;background:var(--acc);color:#fff;cursor:pointer}
+</style></head><body><main>
+<h1>Warden of the South — 7th seed watch</h1>
+<p class="s">Week <span id="wk">14</span> · season points = points through Week 13 + this week's live score. Refreshes every 60 seconds. <span id="ts"></span></p>
+<div class="verdict" id="v">Loading…</div>
+<div id="race"></div>
+<h2>Top-6 games to watch</h2>
+<div id="watch"></div>
+<p><button id="r">Refresh now</button></p>
+<p class="s">7th seed = most total points among teams outside the top 6 by record. Live data from the Sleeper API.</p>
+</main>
+<script>
+{
+const L='1363993545442074625',WK=14,ME=9,RIVALS=[5,10],WATCH=[[8,2],[11,4]];
+const names={1:'Thragg',2:'Paris',3:'Sacrifice',4:'Jake Has Rigged The NFL',5:'br-ISIS',6:'Commish Killer',7:'Walker Texas Ranger',8:'The FATS',9:'Warden of the South',10:'He loves me not',11:'Finger the commish',12:'Kill ISIL'};
+const j=u=>fetch(u,{cache:'no-store'}).then(r=>r.json());
+async function load(){
+ try{
+  const [ro,mu]=await Promise.all([j(`https://api.sleeper.app/v1/league/${L}/rosters`),j(`https://api.sleeper.app/v1/league/${L}/matchups/${WK}`)]);
+  const base={},wk={};
+  ro.forEach(r=>base[r.roster_id]=(r.settings.fpts||0)+(r.settings.fpts_decimal||0)/100);
+  mu.forEach(m=>wk[m.roster_id]=m.points||0);
+  const tot=id=>base[id]+(wk[id]||0);
+  const me=tot(ME);
+  const ids=[ME,...RIVALS].sort((a,b)=>tot(b)-tot(a));
+  document.getElementById('race').innerHTML=ids.map(id=>{
+   const d=me-tot(id);
+   return `<div class="row ${id==ME?'me':''}"><div><div class="n">${names[id]}</div><div class="s">This week: ${(wk[id]||0).toFixed(2)}</div></div>
+   <div class="s">${id==ME?'':(d>=0?'<span class="up">you +'+d.toFixed(2)+'</span>':'<span class="dn">you '+d.toFixed(2)+'</span>')}</div><div></div><div class="big">${tot(id).toFixed(2)}</div></div>`}).join('');
+  const lead=RIVALS.every(id=>me>tot(id));
+  const v=document.getElementById('v');
+  v.textContent=lead?'You currently hold the 7th seed (if FATS & Flanders stay in the top 6).':'You are behind — need more points.';
+  v.style.color=lead?'var(--ok)':'var(--bad)';
+  document.getElementById('watch').innerHTML=WATCH.map(([a,b])=>`<div class="row"><div class="n">${names[a]} vs ${names[b]}</div><div class="big">${(wk[a]||0).toFixed(1)}</div><div class="s">–</div><div class="big">${(wk[b]||0).toFixed(1)}</div></div>`).join('');
+  document.getElementById('ts').textContent='Updated '+new Date().toLocaleTimeString();
+ }catch(e){document.getElementById('v').textContent='Could not reach Sleeper: '+e.message}
+}
+document.getElementById('r').onclick=load;load();setInterval(load,60000);
+}
+</script></body></html>
